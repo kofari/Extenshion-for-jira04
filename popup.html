@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Тёмная тема для Jira</title>
+<style>
+  :root { color-scheme: dark; }
+  body { width: 316px; margin: 0; padding: 16px; background: #191e25; color: #e6edf6; font: 14px/1.4 "Segoe UI", sans-serif; }
+  h1 { margin: 0 0 12px; font-size: 17px; }
+  h2 { font-size: 13px; margin: 0 0 8px; color: #b6c4d5; }
+  section { border-top: 1px solid #354151; margin-top: 14px; padding-top: 12px; }
+  label, li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+  label + label { margin-top: 5px; }
+  #site { overflow-wrap: anywhere; font-weight: 600; color: #91c2ff; }
+  input { appearance: none; margin: 0; width: 34px; height: 20px; border-radius: 12px; background: #556171; cursor: pointer; }
+  input::before { content: ""; display: block; margin: 3px; width: 14px; height: 14px; border-radius: 50%; background: white; }
+  input:checked { background: #286fc7; }
+  input:checked::before { transform: translateX(14px); }
+  select, button { font: inherit; font-size: 13px; border: 1px solid #485667; border-radius: 6px; background: #252e39; padding: 5px 7px; cursor: pointer; }
+  select { width: 158px; }
+  :disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid #91c2ff; outline-offset: 2px; }
+  ul { margin: 0; padding: 0; }
+  li { overflow-wrap: anywhere; font-size: 13px; }
+  li + li { margin-top: 4px; }
+  button { color: #ffb8ae; }
+  small { display: block; color: #acbbcd; font-size: 12px; }
+  #error { color: #ffb8ae; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+  <h1>Тёмная тема для Jira</h1>
+  <div id="site"></div>
+  <label>Включить на этом сайте<input type="checkbox" id="site-on" disabled></label>
+  <small id="hint"></small>
+  <div id="error" role="alert"></div>
+  <section>
+    <label>Тема на разрешённых сайтах<input type="checkbox" id="enabled" disabled></label>
+    <label id="scope" hidden>Свои настройки для сайта<input type="checkbox" id="custom"></label>
+    <small id="applies"></small>
+  </section>
+  <section>
+    <label>Интерфейс
+      <select id="layout">
+        <option value="auto">Автоматически</option>
+        <option value="classic">Jira Classic</option>
+        <option value="modern">Современный</option>
+      </select>
+    </label>
+    <label>Палитра
+      <select id="palette">
+        <option value="atlassian">Atlassian</option>
+        <option value="graphite">Графит</option>
+        <option value="warm">Тёплая</option>
+      </select>
+    </label>
+    <label>Контраст текста
+      <select id="contrast">
+        <option value="4.5">Обычный · 4,5∶1</option>
+        <option value="7">Высокий · 7∶1</option>
+      </select>
+    </label>
+    <label>Чередовать цвет строк<input type="checkbox" id="stripes"></label>
+    <label>Удобный шрифт<input type="checkbox" id="readable"></label>
+    <label>Шрифт
+      <select id="font">
+        <option value="segoe">Segoe UI</option>
+        <option value="verdana">Verdana</option>
+        <option value="arial">Arial</option>
+        <option value="tahoma">Tahoma</option>
+      </select>
+    </label>
+    <label>Размер текста
+      <select id="size">
+        <option value="0">Как на сайте</option>
+        <option value="14">14 пикселей</option>
+        <option value="16">16 пикселей</option>
+        <option value="18">18 пикселей</option>
+        <option value="20">20 пикселей</option>
+      </select>
+    </label>
+  </section>
+  <section>
+    <h2>Сайты с доступом</h2>
+    <ul id="sites"></ul>
+    <small id="no-sites">Список пуст</small>
+  </section>
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

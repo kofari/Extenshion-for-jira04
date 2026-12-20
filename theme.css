@@ -1,0 +1,320 @@
+/* =====================================================================
+   Тёмная тема для Jira — таблица стилей
+   Как читать: все правила начинаются с условия «тема включена»
+   (html с классом jd-on и без встроенной тёмной темы Jira).
+   Цвета берутся из переменных --jd-* (палитры ниже), поэтому
+   смена палитры меняет все цвета сразу.
+   ===================================================================== */
+
+/* ---------- Палитры ---------- */
+html.jd-on {
+  --jd-bg: #1D2125;  --jd-bg-sunken: #161A1D;  --jd-bg-raised: #22272B;
+  --jd-bg-overlay: #282E33;  --jd-bg-hover: #2C333A;  --jd-bg-selected: #1C2B41;
+  --jd-border: #38414A;  --jd-border-strong: #596773;  --jd-input: #22272B;
+  --jd-text: #C7D1DB;  --jd-text-2: #9FADBC;  --jd-text-3: #8C9BAB;
+  --jd-link: #579DFF;  --jd-accent: #579DFF;  --jd-code: #161A1D;
+}
+html.jd-on[data-jd-palette="graphite"] {
+  --jd-bg: #1E1E1E;  --jd-bg-sunken: #181818;  --jd-bg-raised: #252526;
+  --jd-bg-overlay: #2D2D30;  --jd-bg-hover: #2F3133;  --jd-bg-selected: #0D3A58;
+  --jd-border: #3C3C3C;  --jd-border-strong: #5A5A5A;  --jd-input: #2A2A2A;
+  --jd-text: #D4D4D4;  --jd-text-2: #A8A8A8;  --jd-text-3: #8A8A8A;
+  --jd-link: #4FB4FF;  --jd-accent: #3794FF;  --jd-code: #181818;
+}
+html.jd-on[data-jd-palette="warm"] {
+  --jd-bg: #1F1C19;  --jd-bg-sunken: #191714;  --jd-bg-raised: #27231F;
+  --jd-bg-overlay: #2E2924;  --jd-bg-hover: #352F29;  --jd-bg-selected: #3B3024;
+  --jd-border: #3F3831;  --jd-border-strong: #5E544A;  --jd-input: #27231F;
+  --jd-text: #E3D9CB;  --jd-text-2: #B9AD9D;  --jd-text-3: #9A8E7F;
+  --jd-link: #E8AE70;  --jd-accent: #D9925B;  --jd-code: #191714;
+}
+
+/* ---------- 1. Дизайн-токены Atlassian (Jira 10+, новый интерфейс JSM, Cloud) ----------
+   Новые части Jira берут цвета из переменных --ds-*. Подменяем их — и всё,
+   что на них построено, становится тёмным с правильными оттенками. */
+html.jd-on:not([data-color-mode="dark"]) {
+  color-scheme: dark;
+  --ds-surface: var(--jd-bg) !important;
+  --ds-surface-hovered: var(--jd-bg-hover) !important;
+  --ds-surface-pressed: var(--jd-bg-overlay) !important;
+  --ds-surface-sunken: var(--jd-bg-sunken) !important;
+  --ds-surface-raised: var(--jd-bg-raised) !important;
+  --ds-surface-raised-hovered: var(--jd-bg-hover) !important;
+  --ds-surface-raised-pressed: var(--jd-bg-overlay) !important;
+  --ds-surface-overlay: var(--jd-bg-overlay) !important;
+  --ds-surface-overlay-hovered: var(--jd-bg-hover) !important;
+  --ds-surface-overlay-pressed: var(--jd-bg-raised) !important;
+  --ds-text: var(--jd-text) !important;
+  --ds-text-subtle: var(--jd-text-2) !important;
+  --ds-text-subtlest: var(--jd-text-3) !important;
+  --ds-text-disabled: #6F7E8C !important;
+  --ds-text-inverse: var(--jd-bg) !important;
+  --ds-text-selected: var(--jd-link) !important;
+  --ds-text-brand: var(--jd-link) !important;
+  --ds-text-danger: #FD9891 !important;
+  --ds-text-warning: #F5CD47 !important;
+  --ds-text-warning-inverse: #1D2125 !important;
+  --ds-text-success: #7EE2B8 !important;
+  --ds-text-information: #85B8FF !important;
+  --ds-text-discovery: #B8ACF6 !important;
+  --ds-link: var(--jd-link) !important;
+  --ds-link-pressed: var(--jd-link) !important;
+  --ds-link-visited: var(--jd-link) !important;
+  --ds-icon: var(--jd-text-2) !important;
+  --ds-icon-subtle: var(--jd-text-3) !important;
+  --ds-icon-subtlest: var(--jd-text-3) !important;
+  --ds-icon-brand: var(--jd-accent) !important;
+  --ds-icon-selected: var(--jd-accent) !important;
+  --ds-icon-danger: #F87168 !important;
+  --ds-icon-warning: #F5CD47 !important;
+  --ds-icon-success: #4BCE97 !important;
+  --ds-icon-information: #579DFF !important;
+  --ds-border: var(--jd-border) !important;
+  --ds-border-bold: var(--jd-border-strong) !important;
+  --ds-border-input: var(--jd-border-strong) !important;
+  --ds-border-focused: var(--jd-accent) !important;
+  --ds-border-selected: var(--jd-accent) !important;
+  --ds-border-brand: var(--jd-accent) !important;
+  --ds-background-input: var(--jd-input) !important;
+  --ds-background-input-hovered: var(--jd-bg-hover) !important;
+  --ds-background-input-pressed: var(--jd-bg) !important;
+  --ds-background-neutral: rgba(161, 189, 217, 0.08) !important;
+  --ds-background-neutral-hovered: rgba(161, 189, 217, 0.14) !important;
+  --ds-background-neutral-pressed: rgba(161, 189, 217, 0.20) !important;
+  --ds-background-neutral-subtle: transparent !important;
+  --ds-background-neutral-subtle-hovered: rgba(161, 189, 217, 0.08) !important;
+  --ds-background-neutral-subtle-pressed: rgba(161, 189, 217, 0.14) !important;
+  --ds-background-selected: var(--jd-bg-selected) !important;
+  --ds-background-selected-hovered: var(--jd-bg-selected) !important;
+  --ds-background-brand-bold: var(--jd-accent) !important;
+  --ds-background-brand-bold-hovered: var(--jd-link) !important;
+  --ds-background-disabled: rgba(188, 214, 240, 0.04) !important;
+  --ds-background-danger: #42221F !important;
+  --ds-background-warning: #533F04 !important;
+  --ds-background-success: #1C3329 !important;
+  --ds-background-information: #1C2B41 !important;
+  --ds-background-discovery: #2B273F !important;
+  --ds-skeleton: rgba(161, 189, 217, 0.08) !important;
+  --ds-skeleton-subtle: rgba(161, 189, 217, 0.04) !important;
+}
+
+/* ---------- 2. Основа страницы ---------- */
+html.jd-on:not([data-color-mode="dark"]), html.jd-on:not([data-color-mode="dark"]) body {
+  background-color: var(--jd-bg) !important;
+  color: var(--jd-text) !important;
+}
+:where(html.jd-on:not([data-color-mode="dark"])) a { color: var(--jd-link); }
+html.jd-on:not([data-color-mode="dark"]) ::placeholder { color: var(--jd-text-3) !important; }
+html.jd-on:not([data-color-mode="dark"]) hr { border-color: var(--jd-border) !important; background-color: var(--jd-border) !important; }
+html.jd-on:not([data-color-mode="dark"]) ::selection { background: var(--jd-bg-selected); color: var(--jd-text); }
+
+/* ---------- 3. Классический интерфейс Jira (AUI) ---------- */
+/* Шапка */
+html.jd-on:not([data-color-mode="dark"]) #header, html.jd-on:not([data-color-mode="dark"]) .aui-header, html.jd-on:not([data-color-mode="dark"]) #header .aui-header {
+  background-color: var(--jd-bg-sunken) !important;
+  border-bottom: 1px solid var(--jd-border) !important;
+  color: var(--jd-text) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-header .aui-nav > li > a, html.jd-on:not([data-color-mode="dark"]) .aui-header .aui-nav > li > button {
+  color: var(--jd-text) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-header .aui-nav > li > a:hover, html.jd-on:not([data-color-mode="dark"]) .aui-header .aui-nav > li > a:focus {
+  background-color: var(--jd-bg-hover) !important;
+}
+
+/* Основные области страницы */
+html.jd-on:not([data-color-mode="dark"]) #page, html.jd-on:not([data-color-mode="dark"]) #content, html.jd-on:not([data-color-mode="dark"]) .aui-page-panel, html.jd-on:not([data-color-mode="dark"]) .aui-page-panel-inner,
+html.jd-on:not([data-color-mode="dark"]) .aui-page-panel-content, html.jd-on:not([data-color-mode="dark"]) .aui-page-header, html.jd-on:not([data-color-mode="dark"]) .navigator-content,
+html.jd-on:not([data-color-mode="dark"]) .issue-view, html.jd-on:not([data-color-mode="dark"]) #issue-content, html.jd-on:not([data-color-mode="dark"]) .issue-header, html.jd-on:not([data-color-mode="dark"]) .issue-header-content,
+html.jd-on:not([data-color-mode="dark"]) .issue-body-content, html.jd-on:not([data-color-mode="dark"]) .content-container, html.jd-on:not([data-color-mode="dark"]) .content-body,
+html.jd-on:not([data-color-mode="dark"]) .aui-tabs > .tabs-menu, html.jd-on:not([data-color-mode="dark"]) .aui-tabs > .tabs-pane, html.jd-on:not([data-color-mode="dark"]) .tabs-pane,
+html.jd-on:not([data-color-mode="dark"]) .module, html.jd-on:not([data-color-mode="dark"]) .mod-header, html.jd-on:not([data-color-mode="dark"]) .mod-content, html.jd-on:not([data-color-mode="dark"]) .toggle-wrap,
+html.jd-on:not([data-color-mode="dark"]) .dashboard, html.jd-on:not([data-color-mode="dark"]) .dashboard-item-frame, html.jd-on:not([data-color-mode="dark"]) .gadget, html.jd-on:not([data-color-mode="dark"]) .dashboard-item-content {
+  background-color: var(--jd-bg) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+
+/* Боковые панели */
+html.jd-on:not([data-color-mode="dark"]) .aui-page-panel-nav, html.jd-on:not([data-color-mode="dark"]) .aui-sidebar-wrapper, html.jd-on:not([data-color-mode="dark"]) .aui-sidebar-body,
+html.jd-on:not([data-color-mode="dark"]) .aui-sidebar-footer, html.jd-on:not([data-color-mode="dark"]) .aui-sidebar .aui-navgroup-vertical,
+html.jd-on:not([data-color-mode="dark"]) .aui-navgroup, html.jd-on:not([data-color-mode="dark"]) .aui-navgroup-inner {
+  background-color: var(--jd-bg-sunken) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-nav-item, html.jd-on:not([data-color-mode="dark"]) .aui-navgroup .aui-nav a, html.jd-on:not([data-color-mode="dark"]) .aui-sidebar .aui-nav a,
+html.jd-on:not([data-color-mode="dark"]) .aui-sidebar-wrapper .aui-nav a { color: var(--jd-text-2) !important; }
+html.jd-on:not([data-color-mode="dark"]) .aui-nav-selected > a, html.jd-on:not([data-color-mode="dark"]) .aui-navgroup .aui-nav-selected > a,
+html.jd-on:not([data-color-mode="dark"]) .aui-sidebar .aui-nav a:hover, html.jd-on:not([data-color-mode="dark"]) .aui-sidebar-wrapper .aui-nav a:hover,
+html.jd-on:not([data-color-mode="dark"]) .aui-nav-item:hover, html.jd-on:not([data-color-mode="dark"]) .aui-navgroup .aui-nav a:hover {
+  background-color: var(--jd-bg-hover) !important;
+  color: var(--jd-text) !important;
+}
+
+/* Всплывающие окна, меню, подсказки */
+html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2, html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 .aui-dropdown2-section,
+html.jd-on:not([data-color-mode="dark"]) .aui-inline-dialog-contents, html.jd-on:not([data-color-mode="dark"]) .aui-inline-dialog .aui-inline-dialog-contents,
+html.jd-on:not([data-color-mode="dark"]) .aui-dialog2, html.jd-on:not([data-color-mode="dark"]) .aui-dialog2-header, html.jd-on:not([data-color-mode="dark"]) .aui-dialog2-content, html.jd-on:not([data-color-mode="dark"]) .aui-dialog2-footer,
+html.jd-on:not([data-color-mode="dark"]) .jira-dialog, html.jd-on:not([data-color-mode="dark"]) .jira-dialog-heading, html.jd-on:not([data-color-mode="dark"]) .jira-dialog-content, html.jd-on:not([data-color-mode="dark"]) .jira-dialog .buttons-container,
+html.jd-on:not([data-color-mode="dark"]) .ajs-layer, html.jd-on:not([data-color-mode="dark"]) .ajs-list, html.jd-on:not([data-color-mode="dark"]) .aui-list, html.jd-on:not([data-color-mode="dark"]) .select2-drop, html.jd-on:not([data-color-mode="dark"]) .ac-results,
+html.jd-on:not([data-color-mode="dark"]) .tipsy-inner, html.jd-on:not([data-color-mode="dark"]) .aui-tooltip {
+  background-color: var(--jd-bg-overlay) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 a, html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 button, html.jd-on:not([data-color-mode="dark"]) .aui-list-item-link, html.jd-on:not([data-color-mode="dark"]) .ajs-list a {
+  color: var(--jd-text) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 a:hover, html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 a:focus, html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 .active,
+html.jd-on:not([data-color-mode="dark"]) .aui-dropdown2 button:hover, html.jd-on:not([data-color-mode="dark"]) .aui-list-item.active > a, html.jd-on:not([data-color-mode="dark"]) .ajs-list .active,
+html.jd-on:not([data-color-mode="dark"]) .select2-results .select2-highlighted {
+  background-color: var(--jd-bg-hover) !important;
+  color: var(--jd-text) !important;
+}
+
+/* Поля ввода */
+html.jd-on:not([data-color-mode="dark"]) input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=image]):not([type=range]):not([type=color]),
+html.jd-on:not([data-color-mode="dark"]) textarea, html.jd-on:not([data-color-mode="dark"]) select, html.jd-on:not([data-color-mode="dark"]) .text, html.jd-on:not([data-color-mode="dark"]) .textarea, html.jd-on:not([data-color-mode="dark"]) .select,
+html.jd-on:not([data-color-mode="dark"]) .select2-container .select2-choice, html.jd-on:not([data-color-mode="dark"]) .select2-container-multi .select2-choices,
+html.jd-on:not([data-color-mode="dark"]) .aui-select2-container .select2-choice, html.jd-on:not([data-color-mode="dark"]) .jira-multi-select, html.jd-on:not([data-color-mode="dark"]) .jira-multi-select .representation {
+  background-color: var(--jd-input) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border-strong) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) input:focus, html.jd-on:not([data-color-mode="dark"]) textarea:focus, html.jd-on:not([data-color-mode="dark"]) select:focus { border-color: var(--jd-accent) !important; }
+
+/* Кнопки (основную синюю кнопку не трогаем — она и так хорошо видна) */
+html.jd-on:not([data-color-mode="dark"]) .aui-button:not(.aui-button-primary):not(.aui-button-link):not(.aui-button-subtle) {
+  background: rgba(161, 189, 217, 0.08) !important;
+  color: var(--jd-text) !important;
+  border-color: transparent !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-button:not(.aui-button-primary):not(.aui-button-link):not(.aui-button-subtle):hover {
+  background: rgba(161, 189, 217, 0.16) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-button-subtle, html.jd-on:not([data-color-mode="dark"]) .aui-button-link { color: var(--jd-text-2) !important; background: transparent !important; }
+html.jd-on:not([data-color-mode="dark"]) .aui-button-subtle:hover { background: rgba(161, 189, 217, 0.08) !important; }
+
+/* Списки задач и таблицы внутри описаний */
+html.jd-on:not([data-color-mode="dark"]) :is(table.aui, .issue-table, table.confluenceTable, .table-wrap table, [data-jd-list]),
+html.jd-on:not([data-color-mode="dark"]) :is(table.aui, .issue-table, table.confluenceTable, .table-wrap table, [data-jd-list]) :is(th, td) {
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) :is(table.aui, .issue-table, [data-jd-list]) > thead > tr > th,
+html.jd-on:not([data-color-mode="dark"]) .confluenceTh {
+  background-color: var(--jd-bg-raised) !important;
+  color: var(--jd-text-2) !important;
+}
+
+/* Сообщения и уведомления */
+html.jd-on:not([data-color-mode="dark"]) .aui-message, html.jd-on:not([data-color-mode="dark"]) .aui-flag .aui-message {
+  background-color: var(--jd-bg-raised) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .aui-message.aui-message-warning, html.jd-on:not([data-color-mode="dark"]) .aui-message.warning {
+  background-color: rgba(245, 205, 71, 0.10) !important; border-color: #7F5F01 !important; }
+html.jd-on:not([data-color-mode="dark"]) .aui-message.aui-message-error, html.jd-on:not([data-color-mode="dark"]) .aui-message.error {
+  background-color: rgba(248, 113, 104, 0.10) !important; border-color: #AE2E24 !important; }
+html.jd-on:not([data-color-mode="dark"]) .aui-message.aui-message-success, html.jd-on:not([data-color-mode="dark"]) .aui-message.success {
+  background-color: rgba(75, 206, 151, 0.10) !important; border-color: #216E4E !important; }
+html.jd-on:not([data-color-mode="dark"]) .aui-message.aui-message-info, html.jd-on:not([data-color-mode="dark"]) .aui-message.info, html.jd-on:not([data-color-mode="dark"]) .aui-message.aui-message-hint {
+  background-color: rgba(87, 157, 255, 0.10) !important; border-color: #0055CC !important; }
+
+/* Комментарии, история, описание заявки */
+html.jd-on:not([data-color-mode="dark"]) .activity-comment, html.jd-on:not([data-color-mode="dark"]) .issue-data-block, html.jd-on:not([data-color-mode="dark"]) .actionContainer, html.jd-on:not([data-color-mode="dark"]) .action-body,
+html.jd-on:not([data-color-mode="dark"]) .twixi-block, html.jd-on:not([data-color-mode="dark"]) .verbose, html.jd-on:not([data-color-mode="dark"]) .concise, html.jd-on:not([data-color-mode="dark"]) .user-content-block, html.jd-on:not([data-color-mode="dark"]) .wiki-edit {
+  background-color: transparent !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) .activity-comment { background-color: var(--jd-bg-raised) !important; }
+html.jd-on:not([data-color-mode="dark"]) blockquote { color: var(--jd-text-2) !important; border-left-color: var(--jd-border-strong) !important; }
+
+/* Код и панели в тексте */
+html.jd-on:not([data-color-mode="dark"]) pre, html.jd-on:not([data-color-mode="dark"]) code, html.jd-on:not([data-color-mode="dark"]) kbd, html.jd-on:not([data-color-mode="dark"]) .code, html.jd-on:not([data-color-mode="dark"]) .preformatted, html.jd-on:not([data-color-mode="dark"]) .codeContent,
+html.jd-on:not([data-color-mode="dark"]) .preformattedContent, html.jd-on:not([data-color-mode="dark"]) .panel, html.jd-on:not([data-color-mode="dark"]) .panelContent, html.jd-on:not([data-color-mode="dark"]) .panelHeader {
+  background-color: var(--jd-code) !important;
+  color: var(--jd-text) !important;
+  border-color: var(--jd-border) !important;
+}
+
+/* Подвал */
+html.jd-on:not([data-color-mode="dark"]) #footer, html.jd-on:not([data-color-mode="dark"]) .footer-body {
+  background-color: var(--jd-bg-sunken) !important;
+  color: var(--jd-text-3) !important;
+  border-color: var(--jd-border) !important;
+}
+
+/* Полоски прокрутки */
+html.jd-on:not([data-color-mode="dark"]) ::-webkit-scrollbar { width: 12px; height: 12px; background: var(--jd-bg-sunken); }
+html.jd-on:not([data-color-mode="dark"]) ::-webkit-scrollbar-thumb { background: var(--jd-border-strong); border-radius: 6px; border: 3px solid var(--jd-bg-sunken); }
+
+/* Частые светлые заливки старых страниц до обработки больших таблиц. */
+html.jd-on:not([data-color-mode="dark"]).jd-classic :where(td, th, tr, table):is([bgcolor="white" i], [bgcolor="#fff" i], [bgcolor="#ffffff" i]) {
+  background-color: var(--jd-bg);
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic :where(td, th, tr, table):is([bgcolor="#eee" i], [bgcolor="#eeeeee" i], [bgcolor="#f5f5f5" i]) {
+  background-color: var(--jd-bg-raised);
+}
+
+/* Jira Classic. Не убираем фоновые значки у ссылок и кнопок. */
+html.jd-on:not([data-color-mode="dark"]).jd-classic :is(table, td, th, fieldset, hr) {
+  border-color: var(--jd-border) !important;
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic :is(button, input[type="button"], input[type="submit"], input[type="reset"]):not(.aui-button-primary) {
+  color: var(--jd-text) !important;
+  background-color: var(--jd-bg-raised) !important;
+  border-color: var(--jd-border-strong) !important;
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic :is(button, input[type="button"], input[type="submit"], input[type="reset"]):not(.aui-button-primary):hover {
+  background-color: var(--jd-bg-hover) !important;
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic :is(option, optgroup) {
+  background-color: var(--jd-input);
+  color: var(--jd-text);
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic :is(body, table, tr, td, th)[background] {
+  background-image: none !important;
+}
+html.jd-on:not([data-color-mode="dark"]).jd-classic img[data-jd-icon] {
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 65%));
+}
+html.jd-on:not([data-color-mode="dark"]) :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--jd-accent) !important;
+  outline-offset: 1px;
+}
+
+/* Коррекция цветов и подсветка только в списках, без вложенных таблиц разметки. */
+html.jd-on:not([data-color-mode="dark"]) [data-jd-bg] { background-color: var(--jd-dyn-bg) !important; }
+html.jd-on:not([data-color-mode="dark"]) [data-jd-fg] { color: var(--jd-dyn-fg) !important; }
+html.jd-on:not([data-color-mode="dark"]) [data-jd-bd] { border-color: var(--jd-border) !important; }
+
+html.jd-on:not([data-color-mode="dark"]):where(.jd-stripes) [data-jd-list] > tbody > tr:where(:nth-child(even)):not([data-jd-accent]) > td[data-jd-cell] {
+  background-color: var(--jd-bg-raised) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:where(:hover, :focus-within):not([data-jd-accent]) > td[data-jd-cell] {
+  background-color: var(--jd-bg-hover) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(.focused, .selected, [aria-selected="true"]):not([data-jd-accent]) > td[data-jd-cell] {
+  background-color: var(--jd-bg-selected) !important;
+}
+html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(:hover, :focus-within) > td:first-child {
+  box-shadow: inset 3px 0 var(--jd-accent);
+}
+
+/* Удобный шрифт и размер задаются независимо. */
+html.jd-on:not([data-color-mode="dark"]).jd-readable {
+  --jd-font: "Segoe UI", Tahoma, sans-serif;
+}
+html.jd-on:not([data-color-mode="dark"])[data-jd-font="verdana"] { --jd-font: Verdana, Geneva, sans-serif; }
+html.jd-on:not([data-color-mode="dark"])[data-jd-font="arial"] { --jd-font: Arial, Helvetica, sans-serif; }
+html.jd-on:not([data-color-mode="dark"])[data-jd-font="tahoma"] { --jd-font: Tahoma, Verdana, sans-serif; }
+html.jd-on:not([data-color-mode="dark"]).jd-readable :is(body, body *):not(i, code, pre, kbd, samp, pre *, code *, [class*="icon" i], [class*="icon" i] *, svg, svg *) {
+  font-family: var(--jd-font) !important;
+  letter-spacing: 0.01em;
+}
+html.jd-on:not([data-color-mode="dark"])[data-jd-size] :is(body, body *):not(i, code, pre, kbd, samp, pre *, code *, [class*="icon" i], [class*="icon" i] *, svg, svg *) {
+  font-size: var(--jd-size) !important;
+}

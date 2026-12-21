@@ -1,5 +1,3 @@
-importScripts("settings.js");
-
 const SCRIPT_ID = "jira-dark-theme";
 const files = ["settings.js", "content.js"];
 let pending = Promise.resolve();
@@ -54,10 +52,17 @@ chrome.permissions.onRemoved.addListener(async ({ origins = [] }) => {
   await Promise.allSettled(tabs.map(tab =>
     chrome.tabs.sendMessage(tab.id, { type: "jira-dark-removed", origins })
   ));
-  const keys = origins.filter(origin => /^https?:\/\//.test(origin))
-    .map(origin => jiraDarkSettings.siteKey(new URL(origin)));
-  if (keys.length) await chrome.storage.local.remove(keys);
 });
 
-chrome.runtime.onInstalled.addListener(sync);
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  await sync();
+  if (reason !== "update") return;
+
+  // Удаляем только устаревшие параметры оформления из предыдущих версий.
+  const stored = await chrome.storage.local.get(null);
+  const obsolete = Object.keys(stored).filter(name =>
+    ["font", "readable", "size", "contrast"].includes(name) || name.startsWith("site:")
+  );
+  if (obsolete.length) await chrome.storage.local.remove(obsolete);
+});
 chrome.runtime.onStartup.addListener(sync);

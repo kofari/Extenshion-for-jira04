@@ -1,23 +1,5 @@
 const $ = id => document.getElementById(id);
-const { defaults } = jiraDarkSettings;
 let pattern;
-let key = "site:";
-let common;
-let site;
-
-function renderSettings() {
-  const values = site || common;
-  $("custom").checked = Boolean(site);
-  $("applies").textContent = site
-    ? "Оформление ниже действует только на этом сайте."
-    : "Оформление общее для сайтов без своих настроек.";
-  for (const name of Object.keys(defaults)) {
-    const field = $(name);
-    if (field.type === "checkbox") field.checked = values[name];
-    else field.value = values[name];
-  }
-  $("font").disabled = !values.readable;
-}
 
 function report(error) {
   $("error").textContent = "Не удалось изменить настройки. Откройте расширение ещё раз.";
@@ -30,11 +12,9 @@ async function renderSites() {
   const granted = sites.includes(pattern);
   $("site-on").checked = granted;
   $("site-on").disabled = !pattern;
-  $("scope").hidden = !granted;
-  if (!granted) site = null;
   if (!pattern) $("hint").textContent = "Откройте Jira, чтобы разрешить доступ.";
   else $("hint").textContent = granted
-    ? "При отключении настройки этого сайта удалятся."
+    ? "Доступ действует на всех страницах сайта."
     : "Браузер запросит доступ ко всем страницам сайта.";
   $("sites").replaceChildren();
   $("no-sites").hidden = sites.length > 0;
@@ -46,7 +26,6 @@ async function renderSites() {
     row.append(origin.replace(/\/\*$/, ""), button);
     $("sites").append(row);
   }
-  renderSettings();
 }
 
 async function changeAccess(origin, allow) {
@@ -68,47 +47,22 @@ async function start() {
   if (/^https?:\/\//.test(tab?.url)) {
     const url = new URL(tab.url);
     pattern = url.protocol + "//" + url.hostname + "/*";
-    key = jiraDarkSettings.siteKey(url);
     $("site").textContent = url.hostname;
   }
 
-  const settings = await jiraDarkSettings.read(key);
-  common = settings.common;
-  site = settings.site;
-  $("enabled").checked = settings.enabled;
-  $("enabled").disabled = false;
+  const settings = await chrome.storage.local.get(jiraDarkDefaults);
+  for (const [name, value] of Object.entries(settings)) {
+    const field = $(name);
+    if (field.type === "checkbox") field.checked = value;
+    else field.value = value;
+    field.disabled = false;
+    field.onchange = () => {
+      const current = field.type === "checkbox" ? field.checked : field.value;
+      chrome.storage.local.set({ [name]: current }).catch(report);
+    };
+  }
   await renderSites();
 }
 
 $("site-on").onchange = event => changeAccess(pattern, event.target.checked);
-$("enabled").onchange = event =>
-  chrome.storage.local.set({ enabled: event.target.checked }).catch(report);
-$("custom").onchange = async event => {
-  try {
-    if (event.target.checked) {
-      await chrome.storage.local.set({ [key]: common });
-      site = { ...common };
-    } else {
-      await chrome.storage.local.remove(key);
-      site = null;
-    }
-  } catch (error) {
-    report(error);
-  }
-  renderSettings();
-};
-
-for (const [name, initial] of Object.entries(defaults)) {
-  $(name).onchange = event => {
-    const field = event.target;
-    let value = field.value;
-    if (typeof initial === "boolean") value = field.checked;
-    if (typeof initial === "number") value = Number(value);
-    const values = site || common;
-    values[name] = value;
-    chrome.storage.local.set(site ? { [key]: site } : { [name]: value }).catch(report);
-    renderSettings();
-  };
-}
-
 start().catch(report);

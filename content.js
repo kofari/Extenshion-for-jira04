@@ -3,9 +3,8 @@
   window.__jiraDarkLoaded = true;
 
   const root = document.documentElement;
-  const key = jiraDarkSettings.siteKey(location);
+  const MIN_CONTRAST = 4.5;
   const pattern = location.protocol + "//" + location.hostname + "/*";
-  const { defaults } = jiraDarkSettings;
   let settings;
   let revision = 0;
   let active = false;
@@ -69,16 +68,16 @@
     if (pairs.has(cacheKey)) return pairs.get(cacheKey);
     const visible = color.alpha === 1 ? color : mix(background, color, color.alpha);
     let result = null;
-    if (contrast(visible, background) < settings.contrast) {
+    if (contrast(visible, background) < MIN_CONTRAST) {
       const target = contrast(white, background) >= contrast(black, background) ? white : black;
-      if (!hasHue(color) && contrast(palette.text, background) >= settings.contrast) {
+      if (!hasHue(color) && contrast(palette.text, background) >= MIN_CONTRAST) {
         result = rgb(palette.text);
       } else {
         let low = 0;
         let high = 1;
         for (let i = 0; i < 8; i++) {
           const mid = (low + high) / 2;
-          if (contrast(mix(color, target, mid), background) >= settings.contrast) high = mid;
+          if (contrast(mix(color, target, mid), background) >= MIN_CONTRAST) high = mid;
           else low = mid;
         }
         result = rgb(mix(color, target, high));
@@ -107,7 +106,7 @@
 
   function darkBackground(color) {
     const light = luminance(color);
-    if (light <= (settings.contrast === 7 ? 0.096 : 0.15)) return null;
+    if (light <= 0.15) return null;
     if (!hasHue(color)) {
       if (light > 0.93) return palette.base;
       return light > 0.79 ? palette.raised : palette.overlay;
@@ -284,9 +283,8 @@
   }
 
   function clearTheme() {
-    root.classList.remove("jd-on", "jd-readable", "jd-classic", "jd-stripes");
-    for (const name of ["palette", "font", "size"]) root.removeAttribute("data-jd-" + name);
-    root.style.removeProperty("--jd-size");
+    root.classList.remove("jd-on", "jd-classic", "jd-stripes");
+    root.removeAttribute("data-jd-palette");
     document.querySelectorAll(decorated).forEach(clearElement);
   }
 
@@ -300,18 +298,9 @@
     active = true;
     classic = settings.layout === "classic" || (settings.layout === "auto" && Boolean(document.querySelector(legacy)));
     root.classList.add("jd-on");
-    root.classList.toggle("jd-readable", settings.readable);
     root.classList.toggle("jd-classic", classic);
     root.classList.toggle("jd-stripes", settings.stripes);
     root.setAttribute("data-jd-palette", settings.palette);
-    root.setAttribute("data-jd-font", settings.font);
-    if ([14, 16, 18, 20].includes(settings.size)) {
-      root.setAttribute("data-jd-size", settings.size);
-      root.style.setProperty("--jd-size", settings.size + "px");
-    } else {
-      root.removeAttribute("data-jd-size");
-      root.style.removeProperty("--jd-size");
-    }
     if (!document.body || document.readyState === "loading" || document.designMode === "on") return;
     readPalette();
     observer.observe(document.body, {
@@ -331,15 +320,16 @@
 
   async function load() {
     const request = ++revision;
-    const { enabled, common, site } = await jiraDarkSettings.read(key);
+    const values = await chrome.storage.local.get(jiraDarkDefaults);
     if (request !== revision) return;
-    settings = { ...common, ...site, enabled };
+    settings = values;
     refresh();
   }
 
   function onChange(changes, area) {
-    if (area === "local" && Object.keys(changes).some(name =>
-      name === "enabled" || name === key || Object.hasOwn(defaults, name))) load();
+    if (area === "local" && Object.keys(changes).some(name => Object.hasOwn(jiraDarkDefaults, name))) {
+      load();
+    }
   }
 
   function onMessage(message) {

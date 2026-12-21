@@ -303,18 +303,3 @@ html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(.focused
 html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(:hover, :focus-within) > td:first-child {
   box-shadow: inset 3px 0 var(--jd-accent);
 }
-
-/* Удобный шрифт и размер задаются независимо. */
-html.jd-on:not([data-color-mode="dark"]).jd-readable {
-  --jd-font: "Segoe UI", Tahoma, sans-serif;
-}
-html.jd-on:not([data-color-mode="dark"])[data-jd-font="verdana"] { --jd-font: Verdana, Geneva, sans-serif; }
-html.jd-on:not([data-color-mode="dark"])[data-jd-font="arial"] { --jd-font: Arial, Helvetica, sans-serif; }
-html.jd-on:not([data-color-mode="dark"])[data-jd-font="tahoma"] { --jd-font: Tahoma, Verdana, sans-serif; }
-html.jd-on:not([data-color-mode="dark"]).jd-readable :is(body, body *):not(i, code, pre, kbd, samp, pre *, code *, [class*="icon" i], [class*="icon" i] *, svg, svg *) {
-  font-family: var(--jd-font) !important;
-  letter-spacing: 0.01em;
-}
-html.jd-on:not([data-color-mode="dark"])[data-jd-size] :is(body, body *):not(i, code, pre, kbd, samp, pre *, code *, [class*="icon" i], [class*="icon" i] *, svg, svg *) {
-  font-size: var(--jd-size) !important;
-}

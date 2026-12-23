@@ -129,9 +129,117 @@
     if (!classic || table.rows.length < 2) return false;
     const first = table.rows[0];
     return first.cells.length >= 2 && (table.tHead || first.querySelector(":scope > th") ||
-      first.matches(".rowHeader, .rowNormal, .rowAlternate, .issuerow") ||
+      first.matches(".rowHeader, .headerrow, .rowNormal, .rowAlternate, .issuerow") ||
       (table.rows.length >= 3 && first.cells.length === table.rows[1].cells.length &&
        table.rows[2].cells.length === first.cells.length));
+  }
+
+  // Шапки распознаём по структуре таблицы, без чтения текста заявок.
+  const headerQueue = new Set();
+  const headers = new WeakMap();
+
+  function findHeader(table, lists) {
+    if (!lists.has(table) && !table.hasAttribute("data-jd-list")) return null;
+    if (table.closest(
+      ".confluenceTable, .table-wrap, .user-content-block, .action-body, .activity-comment, [role=presentation]"
+    )) return null;
+    const first = table.rows[0];
+    if (!first || table.rows.length < 2) return null;
+    if (table.tHead?.rows.length) {
+      return table.rows.length > table.tHead.rows.length ? table.tHead : null;
+    }
+    // В старой Jira заголовок часто находится в первой строке tbody.
+    if (first.cells.length < 2 || first.parentElement.tagName !== "TBODY") return null;
+    if (first.matches(".rowHeader, .headerrow")) return first;
+    const columns = first.querySelectorAll(":scope > th:not([scope=row]), :scope > [role=columnheader]");
+    return columns.length >= 2 ? first : null;
+  }
+
+  function headerOffset(table, bar) {
+    if (!bar) return 0;
+    // Собственная область прокрутки начинается под панелью сайта.
+    for (let parent = table.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      if (/^(auto|scroll|hidden|overlay)$/.test(getComputedStyle(parent).overflowY)) return 0;
+    }
+    const style = getComputedStyle(bar);
+    if (!["fixed", "sticky"].includes(style.position) || style.top === "auto") return 0;
+    return Math.max(0, parseFloat(style.top) + bar.offsetHeight);
+  }
+
+  function updatePin(button) {
+    const pinned = settings.stickyHeaders;
+    if (button.getAttribute("aria-pressed") === String(pinned)) return;
+    button.setAttribute("aria-pressed", String(pinned));
+    button.textContent = pinned ? "Шапка закреплена" : "Закрепить шапку";
+  }
+
+  function togglePin(event) {
+    if (!event.isTrusted) return;
+    event.stopPropagation();
+    chrome.storage.local.set({ stickyHeaders: !settings.stickyHeaders });
+  }
+
+  function removeHeader(header) {
+    header.removeAttribute("data-jd-head");
+    header.style.removeProperty("--jd-head-top");
+  }
+
+  function syncHeader({ table, header, offset }) {
+    const previous = headers.get(table);
+    if (previous && previous !== header) removeHeader(previous);
+    let button = table.caption?.querySelector(":scope > button[data-jd-pin]");
+    if (!header) {
+      headers.delete(table);
+      button?.remove();
+      if (table.caption?.hasAttribute("data-jd-caption") && !table.caption.hasChildNodes()) {
+        table.caption.remove();
+      }
+      return;
+    }
+
+    headers.set(table, header);
+    header.setAttribute("data-jd-head", "");
+    header.style.setProperty("--jd-head-top", offset + "px");
+    if (!button) {
+      if (!table.caption) table.createCaption().setAttribute("data-jd-caption", "");
+      button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-jd-pin", "");
+      button.title = "Закрепление шапок на всех разрешённых сайтах";
+      table.caption.append(button);
+    }
+    button.addEventListener("click", togglePin);
+    updatePin(button);
+  }
+
+  function measureHeaders(lists) {
+    const updates = [];
+    if (!headerQueue.size) return updates;
+    const bar = document.querySelector("#header, #jira-header, .aui-header, [role=banner]");
+    for (const table of headerQueue) {
+      if (!table.isConnected) continue;
+      const header = findHeader(table, lists);
+      const offset = header ? headerOffset(table, bar) : 0;
+      updates.push({ table, header, offset });
+    }
+    headerQueue.clear();
+    return updates;
+  }
+
+  function setPinned(pinned) {
+    settings.stickyHeaders = pinned;
+    root.classList.toggle("jd-sticky", pinned);
+    document.querySelectorAll("button[data-jd-pin]").forEach(updatePin);
+  }
+
+  function queueHeader(table) {
+    if (!active || !table) return;
+    headerQueue.add(table);
+    if (!frame) frame = requestAnimationFrame(flush);
+  }
+
+  function onResize() {
+    document.querySelectorAll("table[data-jd-list]").forEach(queueHeader);
   }
 
   function backgroundOf(element, cache) {
@@ -194,7 +302,7 @@
   }
 
   // Обходим дерево постепенно. Исключаем содержимое редакторов и медиаданные.
-  const excluded = "script, style, link, template, noscript, video, canvas, iframe, object, embed, svg, br, [contenteditable]:not([contenteditable=false])";
+  const excluded = "[data-jd-pin], script, style, link, template, noscript, video, canvas, iframe, object, embed, svg, br, [contenteditable]:not([contenteditable=false])";
   const filter = {
     acceptNode(node) {
       return node instanceof HTMLElement && !node.matches(excluded)
@@ -232,19 +340,23 @@
     }
     const results = [];
     for (const element of batch) {
+      if (element instanceof HTMLTableElement) headerQueue.add(element);
       const result = inspect(element, backgrounds, lists);
       if (result) results.push(result);
     }
+    const headerUpdates = measureHeaders(lists);
     results.forEach(apply);
+    headerUpdates.forEach(syncHeader);
     observer.takeRecords();
     if (walker || pending.size) frame = requestAnimationFrame(flush);
   }
 
-  const legacy = "table[bgcolor], tr[bgcolor], td[bgcolor], font[color], table[background], .rowNormal, .rowAlternate";
+  const legacy = "table[bgcolor], tr[bgcolor], td[bgcolor], font[color], table[background], .rowNormal, .rowAlternate, tr.rowHeader, tr.headerrow";
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === "attributes") {
         enqueue(record.target);
+        if (record.target.matches("tr:first-child")) queueHeader(record.target.closest("table"));
       } else {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement)) continue;
@@ -256,6 +368,7 @@
         }
         const table = record.target.closest("table");
         if (table && !table.hasAttribute("data-jd-list") && isList(table)) enqueue(table);
+        else if (record.target.matches("table, thead, tbody, tr:first-child, caption")) queueHeader(table);
       }
     }
   });
@@ -273,6 +386,8 @@
 
   function stop() {
     observer.disconnect();
+    window.removeEventListener("resize", onResize);
+    headerQueue.clear();
     document.removeEventListener("load", onImageLoad, true);
     for (const name of interactionEvents) document.removeEventListener(name, onInteraction, true);
     cancelAnimationFrame(frame);
@@ -283,7 +398,10 @@
   }
 
   function clearTheme() {
-    root.classList.remove("jd-on", "jd-classic", "jd-stripes");
+    root.classList.remove("jd-on", "jd-classic", "jd-stripes", "jd-sticky");
+    document.querySelectorAll("[data-jd-head]").forEach(removeHeader);
+    document.querySelectorAll("button[data-jd-pin]").forEach(button => button.remove());
+    document.querySelectorAll("caption[data-jd-caption]:empty").forEach(caption => caption.remove());
     root.removeAttribute("data-jd-palette");
     document.querySelectorAll(decorated).forEach(clearElement);
   }
@@ -300,6 +418,7 @@
     root.classList.add("jd-on");
     root.classList.toggle("jd-classic", classic);
     root.classList.toggle("jd-stripes", settings.stripes);
+    setPinned(settings.stickyHeaders);
     root.setAttribute("data-jd-palette", settings.palette);
     if (!document.body || document.readyState === "loading" || document.designMode === "on") return;
     readPalette();
@@ -307,6 +426,7 @@
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["class", "style", "bgcolor", "background", "color", "aria-selected"]
     });
+    window.addEventListener("resize", onResize);
     document.addEventListener("load", onImageLoad, true);
     for (const name of interactionEvents) document.addEventListener(name, onInteraction, true);
     enqueue(document.body);
@@ -327,7 +447,13 @@
   }
 
   function onChange(changes, area) {
-    if (area === "local" && Object.keys(changes).some(name => Object.hasOwn(jiraDarkDefaults, name))) {
+    if (area !== "local") return;
+    const names = Object.keys(changes).filter(name => Object.hasOwn(jiraDarkDefaults, name));
+    if (!names.length) return;
+    // Переключение шапок не требует повторного расчёта цветов всех строк.
+    if (active && names.length === 1 && changes.stickyHeaders) {
+      setPinned(changes.stickyHeaders.newValue ?? jiraDarkDefaults.stickyHeaders);
+    } else {
       load();
     }
   }

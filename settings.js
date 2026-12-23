@@ -3,5 +3,6 @@ globalThis.jiraDarkDefaults = {
   enabled: true,
   palette: "atlassian",
   layout: "auto",
-  stripes: true
+  stripes: true,
+  stickyHeaders: true
 };

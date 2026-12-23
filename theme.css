@@ -303,3 +303,56 @@ html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(.focused
 html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(:hover, :focus-within) > td:first-child {
   box-shadow: inset 3px 0 var(--jd-accent);
 }
+
+/* Закрепляем весь thead, чтобы несколько строк заголовков двигались вместе. */
+@media screen {
+  html.jd-on.jd-sticky:not([data-color-mode="dark"]) [data-jd-head] {
+    position: sticky !important;
+    top: var(--jd-head-top, 0px) !important;
+    z-index: 3;
+    background-color: var(--jd-bg-hover) !important;
+    box-shadow: 0 1px var(--jd-accent), 0 5px 8px rgb(0 0 0 / 24%);
+  }
+  html.jd-on.jd-sticky:not([data-color-mode="dark"]) table[data-jd-list] > thead[data-jd-head] > tr > :is(th, td),
+  html.jd-on.jd-sticky:not([data-color-mode="dark"]) table[data-jd-list] > tbody > tr[data-jd-head] > :is(th, td) {
+    background-color: var(--jd-bg-hover) !important;
+    color: var(--jd-text) !important;
+  }
+}
+
+html.jd-on:not([data-color-mode="dark"]) caption[data-jd-caption] {
+  caption-side: top;
+  padding: 0;
+  background: transparent;
+}
+html.jd-on:not([data-color-mode="dark"]) table > caption > button[data-jd-pin] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0 8px auto;
+  padding: 6px 10px;
+  border: 1px solid var(--jd-border-strong) !important;
+  border-radius: 6px;
+  color: var(--jd-text) !important;
+  background: var(--jd-bg-raised) !important;
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+html.jd-on:not([data-color-mode="dark"]) table > caption > button[data-jd-pin][aria-pressed="true"] {
+  color: var(--jd-link) !important;
+  background: var(--jd-bg-selected) !important;
+  border-color: var(--jd-link) !important;
+}
+html.jd-on table > caption > button[data-jd-pin]::before {
+  content: "";
+  width: 13px;
+  height: 15px;
+  background: currentColor;
+  clip-path: polygon(18% 0, 82% 0, 72% 15%, 72% 44%, 100% 65%, 55% 65%, 50% 100%, 45% 65%, 0 65%, 28% 44%, 28% 15%);
+}
+html.jd-on button[data-jd-pin][aria-pressed="false"]::before { transform: rotate(40deg); }
+html.jd-on button[data-jd-pin]:hover { outline: 1px solid var(--jd-link); }
+@media print {
+  html.jd-on table > caption > button[data-jd-pin] { display: none !important; }
+}

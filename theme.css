@@ -309,10 +309,11 @@ html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(:hover, 
   html.jd-on.jd-sticky:not([data-color-mode="dark"]) [data-jd-head] {
     position: sticky !important;
     top: var(--jd-head-top, 0px) !important;
-    z-index: 3;
+    z-index: 5;
     background-color: var(--jd-bg-hover) !important;
     box-shadow: 0 1px var(--jd-accent), 0 5px 8px rgb(0 0 0 / 24%);
   }
+  html.jd-on.jd-sticky:not([data-color-mode="dark"]) [data-jd-head] [role=columnheader],
   html.jd-on.jd-sticky:not([data-color-mode="dark"]) table[data-jd-list] > thead[data-jd-head] > tr > :is(th, td),
   html.jd-on.jd-sticky:not([data-color-mode="dark"]) table[data-jd-list] > tbody > tr[data-jd-head] > :is(th, td) {
     background-color: var(--jd-bg-hover) !important;
@@ -321,12 +322,14 @@ html.jd-on:not([data-color-mode="dark"]) [data-jd-list] > tbody > tr:is(:hover, 
 }
 
 html.jd-on:not([data-color-mode="dark"]) caption[data-jd-caption] {
-  caption-side: top;
+  display: table-caption !important;
+  caption-side: top !important;
   padding: 0;
   background: transparent;
 }
-html.jd-on:not([data-color-mode="dark"]) table > caption > button[data-jd-pin] {
-  display: flex;
+html.jd-on:not([data-color-mode="dark"]) button[data-jd-pin] {
+  display: flex !important;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 7px;
   margin: 6px 0 8px auto;
@@ -339,12 +342,12 @@ html.jd-on:not([data-color-mode="dark"]) table > caption > button[data-jd-pin] {
   line-height: 1.4;
   cursor: pointer;
 }
-html.jd-on:not([data-color-mode="dark"]) table > caption > button[data-jd-pin][aria-pressed="true"] {
+html.jd-on:not([data-color-mode="dark"]) button[data-jd-pin][aria-pressed="true"] {
   color: var(--jd-link) !important;
   background: var(--jd-bg-selected) !important;
   border-color: var(--jd-link) !important;
 }
-html.jd-on table > caption > button[data-jd-pin]::before {
+html.jd-on button[data-jd-pin]::before {
   content: "";
   width: 13px;
   height: 15px;
@@ -354,5 +357,5 @@ html.jd-on table > caption > button[data-jd-pin]::before {
 html.jd-on button[data-jd-pin][aria-pressed="false"]::before { transform: rotate(40deg); }
 html.jd-on button[data-jd-pin]:hover { outline: 1px solid var(--jd-link); }
 @media print {
-  html.jd-on table > caption > button[data-jd-pin] { display: none !important; }
+  html.jd-on:not([data-color-mode="dark"]) button[data-jd-pin] { display: none !important; }
 }

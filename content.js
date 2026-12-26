@@ -124,10 +124,23 @@
     return false;
   }
 
+  const isQueueList = table => /\/projects\/[^/]+\/queues(?:\/|$)/i.test(location.pathname) ||
+    Boolean(table.closest(".sd-queue, .jsd-queue, .queue-view, .queue-table, .sd-queue-table"));
+
+  const gridSelector = '[role="grid"]:not(table), [role="table"]:not(table)';
+  const columnSelector = ":scope > th:not([scope=row]), :scope > [role=columnheader], :scope > .colHeader, :scope > [aria-sort]";
+  const issueList = ".issue-table, #issuetable, .issueTable, .navigator";
+  const ignoredTables = ".confluenceTable, .user-content-block, .action-body, .activity-comment, [role=presentation], [contenteditable=true]";
+
   function isList(table) {
-    if (table.matches(".issue-table, table.aui, #issuetable, .issueTable, .grid, .navigator, [role=grid]")) return true;
-    if (!classic || table.rows.length < 2) return false;
+    if (table.matches(issueList + ", table.aui, .grid, [role=grid]")) return true;
+    if (table.rows.length < 2) return false;
     const first = table.rows[0];
+    if (table.rows[1].matches(".issuerow, [data-issue-id]")) return true;
+    if (isQueueList(table) && !table.closest(ignoredTables)) {
+      if (table.tHead || first.matches(".rowHeader, .headerrow") || first.querySelector(columnSelector)) return true;
+    }
+    if (!classic) return false;
     return first.cells.length >= 2 && (table.tHead || first.querySelector(":scope > th") ||
       first.matches(".rowHeader, .headerrow, .rowNormal, .rowAlternate, .issuerow") ||
       (table.rows.length >= 3 && first.cells.length === table.rows[1].cells.length &&
@@ -139,10 +152,17 @@
   const headers = new WeakMap();
 
   function findHeader(table, lists) {
+    if (table.closest(ignoredTables)) return null;
+    if (!(table instanceof HTMLTableElement)) {
+      if (!isQueueList(table)) return null;
+      const column = table.querySelector("[role=columnheader]");
+      const row = column?.closest("[role=row]");
+      if (!row || row.closest("table, [role=grid], [role=table]") !== table) return null;
+      const group = row.parentElement;
+      return group.matches("[role=rowgroup]") && group.childElementCount === 1 ? group : row;
+    }
     if (!lists.has(table) && !table.hasAttribute("data-jd-list")) return null;
-    if (table.closest(
-      ".confluenceTable, .table-wrap, .user-content-block, .action-body, .activity-comment, [role=presentation]"
-    )) return null;
+    if (table.closest(".table-wrap") && !table.matches(issueList) && !isQueueList(table)) return null;
     const first = table.rows[0];
     if (!first || table.rows.length < 2) return null;
     if (table.tHead?.rows.length) {
@@ -151,19 +171,72 @@
     // В старой Jira заголовок часто находится в первой строке tbody.
     if (first.cells.length < 2 || first.parentElement.tagName !== "TBODY") return null;
     if (first.matches(".rowHeader, .headerrow")) return first;
-    const columns = first.querySelectorAll(":scope > th:not([scope=row]), :scope > [role=columnheader]");
+    const columns = first.querySelectorAll(columnSelector);
     return columns.length >= 2 ? first : null;
   }
 
-  function headerOffset(table, bar) {
-    if (!bar) return 0;
-    // Собственная область прокрутки начинается под панелью сайта.
+  // overflow-x: auto и overflow: hidden перехватывают sticky, даже если
+  // по вертикали прокручивается внешний контейнер или вся страница.
+  const nestedHeaders = new Map();
+  let offsetFrame = null;
+
+  function scrollContext(table, panelHeight) {
+    let wrapper = null;
     for (let parent = table.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-      if (/^(auto|scroll|hidden|overlay)$/.test(getComputedStyle(parent).overflowY)) return 0;
+      const overflow = getComputedStyle(parent).overflowY;
+      if (overflow === "visible" || overflow === "clip") continue;
+      if (overflow !== "hidden" && parent.scrollHeight > parent.clientHeight) {
+        return { wrapper, scroller: parent, panelHeight: 0 };
+      }
+      if (!wrapper) wrapper = parent;
     }
-    const style = getComputedStyle(bar);
-    if (!["fixed", "sticky"].includes(style.position) || style.top === "auto") return 0;
-    return Math.max(0, parseFloat(style.top) + bar.offsetHeight);
+    return { wrapper, scroller: null, panelHeight };
+  }
+
+  function headerOffset({ wrapper, scroller, panelHeight }) {
+    if (!wrapper) return panelHeight;
+    const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : panelHeight;
+    return Math.max(0, top - wrapper.getBoundingClientRect().top - wrapper.clientTop);
+  }
+
+  function updateOffsets() {
+    offsetFrame = null;
+    const changes = [];
+    for (const [header, context] of nestedHeaders) {
+      if (!header.isConnected) {
+        nestedHeaders.delete(header);
+        continue;
+      }
+      const top = headerOffset(context) + "px";
+      if (top !== header.style.getPropertyValue("--jd-head-top")) changes.push({ header, top });
+    }
+    for (const { header, top } of changes) header.style.setProperty("--jd-head-top", top);
+    if (changes.length) observer.takeRecords();
+    if (!nestedHeaders.size) watchNestedHeaders();
+  }
+
+  function scheduleOffsets() {
+    if (!offsetFrame) offsetFrame = requestAnimationFrame(updateOffsets);
+  }
+
+  function watchNestedHeaders() {
+    if (nestedHeaders.size && settings.stickyHeaders) {
+      window.addEventListener("scroll", scheduleOffsets, { capture: true, passive: true });
+    } else {
+      window.removeEventListener("scroll", scheduleOffsets, true);
+      cancelAnimationFrame(offsetFrame);
+      offsetFrame = null;
+    }
+  }
+
+  function panelOffset() {
+    let height = 0;
+    for (const bar of document.querySelectorAll("#header, #jira-header, .aui-header, [role=banner], .aui-page-header")) {
+      const style = getComputedStyle(bar);
+      if (!["fixed", "sticky"].includes(style.position) || style.top === "auto") continue;
+      if (bar.offsetHeight) height = Math.max(height, parseFloat(style.top) + bar.offsetHeight);
+    }
+    return height;
   }
 
   function updatePin(button) {
@@ -180,34 +253,55 @@
   }
 
   function removeHeader(header) {
+    nestedHeaders.delete(header);
     header.removeAttribute("data-jd-head");
     header.style.removeProperty("--jd-head-top");
   }
 
-  function syncHeader({ table, header, offset }) {
+  // Размещаем кнопку очереди вне таблицы, чтобы стили сайта для caption её не скрывали.
+  const queuePins = new Map();
+
+  function removeQueuePin(table) {
+    queuePins.get(table)?.remove();
+    queuePins.delete(table);
+  }
+
+  function syncHeader({ table, header, offset, context }) {
     const previous = headers.get(table);
     if (previous && previous !== header) removeHeader(previous);
-    let button = table.caption?.querySelector(":scope > button[data-jd-pin]");
-    if (!header) {
-      headers.delete(table);
-      button?.remove();
+    const queue = isQueueList(table);
+    const captionButton = table.caption?.querySelector(":scope > button[data-jd-pin]");
+    if (!header || !queue) removeQueuePin(table);
+    if (!header || queue) {
+      captionButton?.remove();
       if (table.caption?.hasAttribute("data-jd-caption") && !table.caption.hasChildNodes()) {
         table.caption.remove();
       }
+    }
+    if (!header) {
+      headers.delete(table);
       return;
     }
 
     headers.set(table, header);
+    if (context.wrapper) nestedHeaders.set(header, context);
+    else nestedHeaders.delete(header);
     header.setAttribute("data-jd-head", "");
     header.style.setProperty("--jd-head-top", offset + "px");
+    let button = queue ? queuePins.get(table) : captionButton;
     if (!button) {
-      if (!table.caption) table.createCaption().setAttribute("data-jd-caption", "");
       button = document.createElement("button");
       button.type = "button";
       button.setAttribute("data-jd-pin", "");
       button.title = "Закрепление шапок на всех разрешённых сайтах";
-      table.caption.append(button);
+      if (queue) {
+        queuePins.set(table, button);
+      } else {
+        if (!table.caption) table.createCaption().setAttribute("data-jd-caption", "");
+        table.caption.append(button);
+      }
     }
+    if (queue && table.previousElementSibling !== button) table.before(button);
     button.addEventListener("click", togglePin);
     updatePin(button);
   }
@@ -215,12 +309,13 @@
   function measureHeaders(lists) {
     const updates = [];
     if (!headerQueue.size) return updates;
-    const bar = document.querySelector("#header, #jira-header, .aui-header, [role=banner]");
+    const panelHeight = panelOffset();
     for (const table of headerQueue) {
       if (!table.isConnected) continue;
       const header = findHeader(table, lists);
-      const offset = header ? headerOffset(table, bar) : 0;
-      updates.push({ table, header, offset });
+      const context = header && scrollContext(table, panelHeight);
+      const offset = context && headerOffset(context);
+      updates.push({ table, header, offset, context });
     }
     headerQueue.clear();
     return updates;
@@ -230,6 +325,8 @@
     settings.stickyHeaders = pinned;
     root.classList.toggle("jd-sticky", pinned);
     document.querySelectorAll("button[data-jd-pin]").forEach(updatePin);
+    watchNestedHeaders();
+    if (pinned && nestedHeaders.size) scheduleOffsets();
   }
 
   function queueHeader(table) {
@@ -239,7 +336,7 @@
   }
 
   function onResize() {
-    document.querySelectorAll("table[data-jd-list]").forEach(queueHeader);
+    document.querySelectorAll("table[data-jd-list], " + gridSelector).forEach(queueHeader);
   }
 
   function backgroundOf(element, cache) {
@@ -340,23 +437,38 @@
     }
     const results = [];
     for (const element of batch) {
-      if (element instanceof HTMLTableElement) headerQueue.add(element);
+      if (element instanceof HTMLTableElement || (element.hasAttribute("role") && element.matches(gridSelector))) {
+        headerQueue.add(element);
+      }
       const result = inspect(element, backgrounds, lists);
       if (result) results.push(result);
     }
     const headerUpdates = measureHeaders(lists);
     results.forEach(apply);
     headerUpdates.forEach(syncHeader);
+    if (headerUpdates.length) watchNestedHeaders();
     observer.takeRecords();
     if (walker || pending.size) frame = requestAnimationFrame(flush);
   }
 
   const legacy = "table[bgcolor], tr[bgcolor], td[bgcolor], font[color], table[background], .rowNormal, .rowAlternate, tr.rowHeader, tr.headerrow";
   const observer = new MutationObserver(records => {
+    for (const [table, button] of queuePins) {
+      if (!table.isConnected) removeQueuePin(table);
+      else if (!button.isConnected) queueHeader(table);
+    }
+    const hadNestedHeaders = nestedHeaders.size > 0;
+    for (const header of nestedHeaders.keys()) {
+      if (!header.isConnected) nestedHeaders.delete(header);
+    }
+    if (hadNestedHeaders && !nestedHeaders.size) watchNestedHeaders();
     for (const record of records) {
       if (record.type === "attributes") {
         enqueue(record.target);
-        if (record.target.matches("tr:first-child")) queueHeader(record.target.closest("table"));
+        if (record.target.matches("tr:first-child, tr:first-child > th, tr:first-child > td")) {
+          queueHeader(record.target.closest("table"));
+        }
+        if (record.attributeName === "role") queueHeader(record.target.closest(gridSelector));
       } else {
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement)) continue;
@@ -367,6 +479,9 @@
           enqueue(node);
         }
         const table = record.target.closest("table");
+        if (!table && record.target.matches("[role=grid], [role=table], [role=rowgroup], [role=row]")) {
+          queueHeader(record.target.closest(gridSelector));
+        }
         if (table && !table.hasAttribute("data-jd-list") && isList(table)) enqueue(table);
         else if (record.target.matches("table, thead, tbody, tr:first-child, caption")) queueHeader(table);
       }
@@ -388,6 +503,8 @@
     observer.disconnect();
     window.removeEventListener("resize", onResize);
     headerQueue.clear();
+    nestedHeaders.clear();
+    watchNestedHeaders();
     document.removeEventListener("load", onImageLoad, true);
     for (const name of interactionEvents) document.removeEventListener(name, onInteraction, true);
     cancelAnimationFrame(frame);
@@ -401,6 +518,7 @@
     root.classList.remove("jd-on", "jd-classic", "jd-stripes", "jd-sticky");
     document.querySelectorAll("[data-jd-head]").forEach(removeHeader);
     document.querySelectorAll("button[data-jd-pin]").forEach(button => button.remove());
+    queuePins.clear();
     document.querySelectorAll("caption[data-jd-caption]:empty").forEach(caption => caption.remove());
     root.removeAttribute("data-jd-palette");
     document.querySelectorAll(decorated).forEach(clearElement);
@@ -424,7 +542,7 @@
     readPalette();
     observer.observe(document.body, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ["class", "style", "bgcolor", "background", "color", "aria-selected"]
+      attributeFilter: ["class", "style", "bgcolor", "background", "color", "aria-selected", "role"]
     });
     window.addEventListener("resize", onResize);
     document.addEventListener("load", onImageLoad, true);
